@@ -291,12 +291,14 @@
         if (!parsed || !Array.isArray(parsed.slips) || parsed.slips.length !== 2) {
           return structuredClone(DEFAULT_STATE);
         }
+        // 每次載入網頁一律優先套用程式碼設定的 DEFAULT_MONTHLY_SALARY
+        parsed.monthlySalary = DEFAULT_MONTHLY_SALARY;
         return parsed;
       } catch (e) {
         return structuredClone(DEFAULT_STATE);
       }
     }
-
+    
     function saveState() {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));

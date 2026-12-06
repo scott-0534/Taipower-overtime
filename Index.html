@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>台電加班費速算器</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans TC', sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+    }
+    .font-mono-num {
+      font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body class="min-h-screen pb-14">
+
+  <!-- 頂部導覽列 -->
+  <header class="bg-slate-900 text-white shadow-md sticky top-0 z-30 border-b border-slate-800">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center shadow-inner text-slate-950 font-extrabold text-lg">
+          ⚡
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold tracking-tight">台電加班費速算器</h1>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button id="btnResetAll" type="button"
+          class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs sm:text-sm font-medium border border-slate-700 transition cursor-pointer">
+          ↺ 重設全部
+        </button>
+        <button id="btnDownloadHtml" type="button"
+          class="px-3.5 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs sm:text-sm font-bold shadow transition flex items-center gap-1.5 cursor-pointer">
+          <span>⬇ 下載獨立 HTML 檔</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-5xl mx-auto px-4 sm:px-6 pt-6 space-y-6">
+
+    <!-- 1. 月薪基準設定區 -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200/90 p-5">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <span class="w-8 h-8 rounded-lg bg-slate-900 text-white text-sm font-bold flex items-center justify-center">1</span>
+          <div>
+            <h2 class="text-base font-bold text-slate-800">月薪基準設定</h2>
+            <p class="text-xs text-slate-500">平日每小時工資額 = 月薪 ÷ 240（保留小數點後 2 位）</p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3 sm:gap-4">
+          <div class="relative">
+            <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-bold text-sm">NT$</span>
+            <input id="monthlySalary" type="number" min="1" step="1"
+              class="w-44 pl-12 pr-3 py-2 rounded-xl border-2 border-slate-200 focus:border-emerald-500 focus:outline-none font-mono-num text-lg font-extrabold text-slate-900 bg-slate-50/70" />
+          </div>
+
+          <div class="px-4 py-2 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center gap-2.5">
+            <span class="text-xs font-semibold text-emerald-800">平日時薪</span>
+            <span id="hourlyRateBadge" class="font-mono-num text-lg font-extrabold text-emerald-700">$329.19</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 常用加成時薪速覽膠囊 -->
+      <div class="mt-4 pt-4 border-t border-slate-100 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 text-xs">
+        <div class="bg-slate-50 rounded-xl px-3 py-2 border border-slate-200/70">
+          <div class="text-slate-500 font-medium">前2H (×4/3)</div>
+          <div id="chipRate43" class="font-mono-num font-bold text-slate-800 text-sm mt-0.5">$438.92</div>
+        </div>
+        <div class="bg-slate-50 rounded-xl px-3 py-2 border border-slate-200/70">
+          <div class="text-slate-500 font-medium">第3~8H (×5/3)</div>
+          <div id="chipRate53" class="font-mono-num font-bold text-slate-800 text-sm mt-0.5">$548.65</div>
+        </div>
+        <div class="bg-slate-50 rounded-xl px-3 py-2 border border-slate-200/70">
+          <div class="text-slate-500 font-medium">第9~12H (×8/3)</div>
+          <div id="chipRate83" class="font-mono-num font-bold text-slate-800 text-sm mt-0.5">$877.84</div>
+        </div>
+        <div class="bg-amber-50/70 rounded-xl px-3 py-2 border border-amber-200/80">
+          <div class="text-amber-800 font-medium">國定1日 (×8H)</div>
+          <div id="chipDay1" class="font-mono-num font-bold text-amber-900 text-sm mt-0.5">$2,633.52</div>
+        </div>
+        <div class="bg-rose-50/70 rounded-xl px-3 py-2 border border-rose-200/80">
+          <div class="text-rose-800 font-medium">跨年滿5H (×12H)</div>
+          <div id="chipNewYear" class="font-mono-num font-bold text-rose-900 text-sm mt-0.5">$3,950.28</div>
+        </div>
+        <div class="bg-red-50/80 rounded-xl px-3 py-2 border border-red-200/90">
+          <div class="text-red-800 font-medium">春節國定滿5H (×16H)</div>
+          <div id="chipSpring" class="font-mono-num font-bold text-red-900 text-sm mt-0.5">$5,267.04</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. 兩張加班單輸入卡片 -->
+    <section class="grid grid-cols-1 md:grid-cols-2 gap-5" id="slipsContainer">
+      <!-- 由 JS 動態渲染 第一天 & 第二天 卡片 -->
+    </section>
+
+    <!-- 3. 夜點費勾選區（非互斥，可同時勾選） -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200/90 p-5">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3.5">
+        <div class="flex items-center gap-3">
+          <span class="w-8 h-8 rounded-lg bg-indigo-600 text-white text-sm font-bold flex items-center justify-center">3</span>
+          <div>
+            <h2 class="text-base font-bold text-slate-800">中班 / 夜班夜點費津貼</h2>
+          </div>
+        </div>
+        <div class="text-sm font-bold text-indigo-700 bg-indigo-50 px-3 py-1 rounded-lg border border-indigo-200 font-mono-num">
+          夜點費小計：+$<span id="nightAllowancePreview">0</span>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+        <label id="labelMidShift"
+          class="flex items-center justify-between p-4 rounded-xl border-2 border-slate-200 hover:border-indigo-400 cursor-pointer transition select-none bg-slate-50/50">
+          <div class="flex items-center gap-3">
+            <input id="chkMidShift" type="checkbox" class="w-5 h-5 rounded accent-indigo-600 cursor-pointer" />
+            <div>
+              <div class="font-bold text-slate-800 text-sm sm:text-base">中班夜點費</div>
+            </div>
+          </div>
+          <span class="font-mono-num font-extrabold text-indigo-600 text-base">+250 元</span>
+        </label>
+
+        <label id="labelNightShift"
+          class="flex items-center justify-between p-4 rounded-xl border-2 border-slate-200 hover:border-indigo-400 cursor-pointer transition select-none bg-slate-50/50">
+          <div class="flex items-center gap-3">
+            <input id="chkNightShift" type="checkbox" class="w-5 h-5 rounded accent-indigo-600 cursor-pointer" />
+            <div>
+              <div class="font-bold text-slate-800 text-sm sm:text-base">夜班夜點費</div>
+            </div>
+          </div>
+          <span class="font-mono-num font-extrabold text-indigo-600 text-base">+400 元</span>
+        </label>
+      </div>
+    </section>
+
+    <!-- 4. 綜合計算報表區 -->
+    <section class="bg-white rounded-2xl shadow-md border border-slate-200 overflow-hidden">
+      <!-- 頂部總金額儀表板 -->
+      <div class="bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 text-white p-6">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+          <div>
+            <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-semibold border border-emerald-400/30 mb-2">
+              📊 即時加班費計算報表
+            </div>
+            <h2 class="text-xl sm:text-2xl font-extrabold tracking-tight">本次申報總領取金額</h2>
+            <p class="text-xs text-slate-400 mt-1">單筆明細保留小數點後兩位加總，最終總金額四捨五入至整數元</p>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
+            <div class="bg-white/5 border border-white/10 rounded-xl px-3.5 py-2.5">
+              <div class="text-xs text-slate-400">第一天加班費</div>
+              <div id="sumDay1" class="font-mono-num text-base sm:text-lg font-bold text-white mt-0.5">$0</div>
+            </div>
+            <div class="bg-white/5 border border-white/10 rounded-xl px-3.5 py-2.5">
+              <div class="text-xs text-slate-400">第二天加班費</div>
+              <div id="sumDay2" class="font-mono-num text-base sm:text-lg font-bold text-white mt-0.5">$0</div>
+            </div>
+            <div class="bg-white/5 border border-white/10 rounded-xl px-3.5 py-2.5">
+              <div class="text-xs text-indigo-300">夜點費津貼</div>
+              <div id="sumNight" class="font-mono-num text-base sm:text-lg font-bold text-indigo-300 mt-0.5">$0</div>
+            </div>
+            <div class="bg-emerald-500/20 border border-emerald-400/50 rounded-xl px-4 py-2.5 col-span-2 sm:col-span-1">
+              <div class="text-xs text-emerald-300 font-semibold">總計領取（元）</div>
+              <div id="sumGrandTotal" class="font-mono-num text-2xl sm:text-3xl font-extrabold text-emerald-400 mt-0.5">$0</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 報表內容區：雙單拆解 + 各加成每小時加班費表 -->
+      <div class="p-5 sm:p-6 space-y-6">
+
+        <!-- 兩張加班單計算明細 -->
+        <div>
+          <h3 class="text-sm font-bold text-slate-700 uppercase tracking-wider mb-3 flex items-center gap-2">
+            <span class="w-1.5 h-4 bg-emerald-500 rounded-full"></span>
+            兩張加班單逐項公式拆解
+          </h3>
+          <div class="overflow-x-auto rounded-xl border border-slate-200">
+            <table class="w-full text-left border-collapse text-sm">
+              <thead>
+                <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 text-xs">
+                  <th class="py-3 px-4 font-bold">單別</th>
+                  <th class="py-3 px-4 font-bold">勾選條件</th>
+                  <th class="py-3 px-4 font-bold text-right">時數</th>
+                  <th class="py-3 px-4 font-bold">適用倍率與分段公式拆解</th>
+                  <th class="py-3 px-4 font-bold text-right">小計金額</th>
+                </tr>
+              </thead>
+              <tbody id="breakdownTableBody" class="divide-y divide-slate-200">
+                <!-- 由 JS 動態填入 -->
+              </tbody>
+              <tfoot class="bg-slate-50/90 border-t-2 border-slate-200 font-bold text-slate-800">
+                <tr>
+                  <td colspan="2" class="py-3 px-4">加班費純工資合計（不含夜點費）</td>
+                  <td id="footTotalHours" class="py-3 px-4 text-right font-mono-num">0 hr</td>
+                  <td id="footExactSum" class="py-3 px-4 text-xs text-slate-500 font-normal">精確加總：$0.00</td>
+                  <td id="footOtSubtotal" class="py-3 px-4 text-right font-mono-num text-emerald-700 text-base">$0</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </div>
+
+        <!-- 各種加成每小時加班費對照表 -->
+        <div>
+          <h3 class="text-sm font-bold text-slate-700 uppercase tracking-wider mb-3 flex items-center gap-2">
+            <span class="w-1.5 h-4 bg-amber-500 rounded-full"></span>
+            目前月薪下「各種加成每小時加班費」一覽表
+          </h3>
+          <div class="overflow-x-auto rounded-xl border border-slate-200">
+            <table class="w-full text-left border-collapse text-sm">
+              <thead>
+                <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 text-xs">
+                  <th class="py-2.5 px-4 font-bold">計薪區段 / 假別倍率</th>
+                  <th class="py-2.5 px-4 font-bold">適用情境說明</th>
+                  <th class="py-2.5 px-4 font-bold text-right">倍率係數</th>
+                  <th class="py-2.5 px-4 font-bold text-right">每小時加班費</th>
+                </tr>
+              </thead>
+              <tbody id="rateReferenceBody" class="divide-y divide-slate-100 text-slate-700">
+                <!-- 由 JS 動態填入 -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    // =========================================================================
+    // ★【以後調薪請直接修改這裡】預設月薪設定（新台幣）
+    // =========================================================================
+    const DEFAULT_MONTHLY_SALARY = 79005;
+    // =========================================================================
+
+    const STORAGE_KEY = 'taipower_ot_quick_calc_v2';
+
+    const DEFAULT_STATE = {
+      monthlySalary: DEFAULT_MONTHLY_SALARY,
+      slips: [
+        {
+          id: 1,
+          title: '加班單 1（第一天）',
+          hours: 4,
+          dayType: 'rest',      // 'weekday' | 'rest' | 'holiday'
+          isNewYear: false,     // 跨年加碼
+          isSpring: false       // 春節加碼
+        },
+        {
+          id: 2,
+          title: '加班單 2（第二天）',
+          hours: 0,
+          dayType: 'rest',      // 'weekday' | 'rest' | 'holiday'
+          isNewYear: false,
+          isSpring: false
+        }
+      ],
+      midShift: false,
+      nightShift: false
+    };
+
+    let state = loadState();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(DEFAULT_STATE);
+        const parsed = JSON.parse(raw);
+        if (!parsed || !Array.isArray(parsed.slips) || parsed.slips.length !== 2) {
+          return structuredClone(DEFAULT_STATE);
+        }
+        return parsed;
+      } catch (e) {
+        return structuredClone(DEFAULT_STATE);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    function round2(num) {
+      return Math.round((num + Number.EPSILON) * 100) / 100;
+    }
+
+    function fmtMoney(num, decimals = 0) {
+      return '$' + Number(num).toLocaleString('zh-TW', {
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals
+      });
+    }
+
+    // 核心單日加班費計算引擎（依循 taiwan-overtime-v6 規則）
+    function calculateSlip(slip, hourlyRate) {
+      const h = Math.max(0, Number(slip.hours) || 0);
+      const dayType = slip.dayType; // 'weekday' | 'rest' | 'holiday'
+      const isNewYear = Boolean(slip.isNewYear);
+      const isSpring = Boolean(slip.isSpring);
+
+      const tags = [];
+      if (dayType === 'weekday') tags.push('平常日加班');
+      if (dayType === 'rest') tags.push('休息日加班');
+      if (dayType === 'holiday') tags.push('國定假日');
+      if (isNewYear) tags.push('跨年');
+      if (isSpring) tags.push('春節');
+
+      if (h === 0) {
+        return {
+          hours: 0,
+          tags,
+          exactAmount: 0,
+          roundedAmount: 0,
+          steps: ['未輸入加班時數（0 小時）'],
+          effectiveHourly: 0
+        };
+      }
+
+      let exactTotal = 0;
+      const steps = [];
+
+      // 1. 平常日加班：前 2 小時 4/3，第 3 小時起 5/3
+      if (dayType === 'weekday') {
+        const h1 = Math.min(h, 2);
+        const h2 = Math.max(0, h - 2);
+        if (h1 > 0) {
+          const amt1 = round2(hourlyRate * (4 / 3) * h1);
+          exactTotal = round2(exactTotal + amt1);
+          steps.push(`前 ${h1}H × (4/3) = ${fmtMoney(amt1, 2)}`);
+        }
+        if (h2 > 0) {
+          const amt2 = round2(hourlyRate * (5 / 3) * h2);
+          exactTotal = round2(exactTotal + amt2);
+          steps.push(`第 3H 起 ${h2}H × (5/3) = ${fmtMoney(amt2, 2)}`);
+        }
+      }
+
+      // 2. 休息日加班：前 2 小時 4/3，第 3~8 小時 5/3，第 9~12 小時 8/3
+      //    若勾選春節且滿 5 小時，額外加發一天加班費（時薪 × 8）
+      if (dayType === 'rest') {
+        const h1 = Math.min(h, 2);
+        const h2 = Math.min(Math.max(0, h - 2), 6);
+        const h3 = Math.max(0, h - 8);
+
+        if (h1 > 0) {
+          const amt1 = round2(hourlyRate * (4 / 3) * h1);
+          exactTotal = round2(exactTotal + amt1);
+          steps.push(`前 ${h1}H × (4/3) = ${fmtMoney(amt1, 2)}`);
+        }
+        if (h2 > 0) {
+          const amt2 = round2(hourlyRate * (5 / 3) * h2);
+          exactTotal = round2(exactTotal + amt2);
+          steps.push(`第 3~8H (${h2}H) × (5/3) = ${fmtMoney(amt2, 2)}`);
+        }
+        if (h3 > 0) {
+          const amt3 = round2(hourlyRate * (8 / 3) * h3);
+          exactTotal = round2(exactTotal + amt3);
+          steps.push(`第 9H 起 (${h3}H) × (8/3) = ${fmtMoney(amt3, 2)}`);
+        }
+
+        if (isSpring) {
+          if (h >= 5) {
+            const bonus = round2(hourlyRate * 8);
+            exactTotal = round2(exactTotal + bonus);
+            steps.push(`【春節滿5H加碼】加發 1 日 (時薪×8) = +${fmtMoney(bonus, 2)}`);
+          } else {
+            steps.push(`【春節未滿5H】未達 5 小時門檻，不另加發 1 日`);
+          }
+        }
+        if (isNewYear && !isSpring) {
+          steps.push(`【註】跨年加碼僅限國定假日，休息日依休息日倍率計算`);
+        }
+      }
+
+      // 3. 國定假日：8 小時內一律加給 1 日工資（時薪 × 8），第 9~10H × 4/3，第 11~12H × 5/3
+      //    春節勾選且滿 5H：再加發 1 日（時薪 × 8）
+      //    跨年勾選且滿 5H：再加發半日（時薪 × 4）
+      if (dayType === 'holiday') {
+        const baseDay = round2(hourlyRate * 8);
+        exactTotal = round2(exactTotal + baseDay);
+        steps.push(`8H 內加給 1 日工資 (時薪×8) = ${fmtMoney(baseDay, 2)}`);
+
+        if (isSpring) {
+          if (h >= 5) {
+            const springBonus = round2(hourlyRate * 8);
+            exactTotal = round2(exactTotal + springBonus);
+            steps.push(`【春節滿5H加碼】再加發 1 日 (時薪×8) = +${fmtMoney(springBonus, 2)}`);
+          } else {
+            steps.push(`【春節未滿5H】未達 5 小時門檻，僅給基本 1 日`);
+          }
+        } else if (isNewYear) {
+          if (h >= 5) {
+            const nyBonus = round2(hourlyRate * 4);
+            exactTotal = round2(exactTotal + nyBonus);
+            steps.push(`【跨年滿5H加碼】再加發半日 (時薪×4) = +${fmtMoney(nyBonus, 2)}`);
+          } else {
+            steps.push(`【跨年未滿5H】未達 5 小時門檻，僅給基本 1 日`);
+          }
+        }
+
+        const extraH = Math.max(0, h - 8);
+        if (extraH > 0) {
+          const eh1 = Math.min(extraH, 2);
+          const eh2 = Math.max(0, extraH - 2);
+          if (eh1 > 0) {
+            const eAmt1 = round2(hourlyRate * (4 / 3) * eh1);
+            exactTotal = round2(exactTotal + eAmt1);
+            steps.push(`第 9~10H (${eh1}H) × (4/3) = +${fmtMoney(eAmt1, 2)}`);
+          }
+          if (eh2 > 0) {
+            const eAmt2 = round2(hourlyRate * (5 / 3) * eh2);
+            exactTotal = round2(exactTotal + eAmt2);
+            steps.push(`第 11H 起 (${eh2}H) × (5/3) = +${fmtMoney(eAmt2, 2)}`);
+          }
+        }
+      }
+
+      return {
+        hours: h,
+        tags,
+        exactAmount: exactTotal,
+        roundedAmount: Math.round(exactTotal),
+        steps,
+        effectiveHourly: round2(exactTotal / h)
+      };
+    }
+
+    function renderSlips() {
+      const container = document.getElementById('slipsContainer');
+      container.innerHTML = state.slips.map((slip, idx) => {
+        const badgeColor = idx === 0 ? 'bg-emerald-600' : 'bg-teal-600';
+        const dayOptions = [
+          { key: 'weekday', label: '平常日加班', sub: '前2H 4/3 · 後5/3' },
+          { key: 'rest',    label: '休息日加班', sub: '2H 4/3 · 6H 5/3 · 8/3' },
+          { key: 'holiday', label: '國定假日',   sub: '8H內給1日 · 滿5H可加碼' }
+        ];
+
+        const quickHours = [1, 2, 4, 5, 8, 12];
+
+        return `
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200/90 p-5 flex flex-col justify-between">
+            <div>
+              <!-- 卡片標題與時數輸入 -->
+              <div class="flex items-center justify-between gap-2 pb-3.5 border-b border-slate-100">
+                <div class="flex items-center gap-2.5">
+                  <span class="w-7 h-7 rounded-lg ${badgeColor} text-white text-xs font-
